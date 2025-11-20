@@ -2,17 +2,17 @@
 
 [![Gem Version](https://badge.fury.io/rb/rotulus.svg)](https://badge.fury.io/rb/rotulus) [![CI](https://github.com/jsonb-uy/rotulus/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jsonb-uy/rotulus/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/jsonb-uy/rotulus/branch/main/graph/badge.svg?token=OKGOWP4SH9)](https://codecov.io/gh/jsonb-uy/rotulus) [![Maintainability](https://api.codeclimate.com/v1/badges/1df84f690220d9e5d260/maintainability)](https://codeclimate.com/github/jsonb-uy/rotulus/maintainability)
 
-### Cursor-based pagination for apps built on Rails/ActiveRecord 
+### Cursor-based pagination for apps built on Rails/ActiveRecord
 
 Cursor-based pagination is an alternative to OFFSET-based pagination that provides a more stable and predictable pagination behavior as records are added, updated, and removed in the database through the use of an encoded cursor token.
 
 Some advantages of this approach are:
 
 * Reduces inaccuracies such as duplicate or skipped records as records are being manipulated.
-* Can significantly improve performance(with proper DB indexing on ordered columns) especially as you move forward on large datasets. 
+* Can significantly improve performance(with proper DB indexing on ordered columns) especially as you move forward on large datasets.
 
 
-**TL;DR** See [ sample usage for Rails here ](#rails-usage). 
+**TL;DR** See [ sample usage for Rails here ](#rails-usage).
 
 ## Features
 
@@ -47,11 +47,11 @@ gem install rotulus
 ```
 
 ## Configuration
-Setting the environment variable `ROTULUS_SECRET` to a random string value(e.g. generate via `rails secret`) is the minimum required setup needed. 
+Setting the environment variable `ROTULUS_SECRET` to a random string value(e.g. generate via `rails secret`) is the minimum required setup needed.
 
 <details>
   <summary>More configuration options</summary>
-  
+
 #### Create an initializer `config/initializers/rotulus.rb`:
 
   ```ruby
@@ -205,7 +205,7 @@ puts page.as_table
 
 ### Advanced Usage
 #### Expanded order definition
-Instead of just specifying the column sorting such as ```{ first_name: :asc }``` in the :order param, one can use the expanded order config in `Hash` format for more sorting options that would help the library to generate the optimal query: 
+Instead of just specifying the column sorting such as ```{ first_name: :asc }``` in the :order param, one can use the expanded order config in `Hash` format for more sorting options that would help the library to generate the optimal query:
 
 | Column Configuration | Description |
 | ----------- | ----------- |
@@ -255,13 +255,13 @@ items = Item.all      # Requirement 1
             .joins("LEFT JOIN order_items oi ON oi.item_id = items.id")  # Requirement 2
             .select('oi.order_id', 'items.*')                            # Requirement 2
 
-order_by = { 
-  'oi.item_count' => { 
+order_by = {
+  'oi.item_count' => {
     direction: :desc,        # Requirement 4
     nulls: :last,            # Requirement 3
     nullable: true,          # Requirement 1
-    model: OrderItem 
-  }, 
+    model: OrderItem
+  },
   name: :asc,                  # Requirement 5, 7
   'oi.id' => {
     direction: :asc,         # Requirement 6
@@ -278,7 +278,7 @@ page = Rotulus::Page.new(items, order: order_by, limit: 2)
 Some notes for the example above: <br/>
 1. `oi.id` is needed to uniquely identify and serve as the tie-breaker for `Item`s that have `OrderItem`s having the same item_count and name.  The combination of `oi.item_count`, `items.name`, and `oi.id` makes those records unique in the dataset. <br/>
 2. `id` is translated to `items.id` and is needed to uniquely identify and serve as the tie-breaker for `Item`s that have NO `OrderItem`s. The combination of `oi.item_count`(NULL), `items.name`, `oi.id`(NULL), and `items.id` makes those record unique in the dataset. Although, this can be removed in the configuration above as the `Item` table's primary key will be automatically added as the last `ORDER BY` column if it isn't included yet.<br/>
-3. Explicitly setting the `model: OrderItem` in joined table columns is required for now.  
+3. Explicitly setting the `model: OrderItem` in joined table columns is required for now.
 
 An alternate solution that would also avoid N+1 if the `OrderItem` instances are to be accessed:
 
@@ -286,13 +286,13 @@ An alternate solution that would also avoid N+1 if the `OrderItem` instances are
 items = Item.all                       # Requirement 1
             .eager_load(:order_items)  # Requirement 2
 
-order_by = { 
-  item_count: { 
+order_by = {
+  item_count: {
     direction: :desc,        # Requirement 4
     nulls: :last,            # Requirement 3
     nullable: true,          # Requirement 1
-    model: OrderItem 
-  }, 
+    model: OrderItem
+  },
   name: :asc,                # Requirement 5, 7
   'order_items.id' => {
     direction: :asc,         # Requirement 6
@@ -312,14 +312,14 @@ page = Rotulus::Page.new(items, order: order_by, limit: 2)
 ```ruby
 def index
   page = Rotulus::Page.new(User.all, order: index_order, limit: params.dig(:page, :limit))
-                      .at!(params[:cursor]) 
-  render json: { data: page.records }.merge!(page.links)      # `page.links` contain the `cursor` value for next/prev pages.               
+                      .at!(params[:cursor])
+  render json: { data: page.records }.merge!(page.links)      # `page.links` contain the `cursor` value for next/prev pages.
 end
 
 private
 
 def index_order
-  { first_name: :asc, 
+  { first_name: :asc,
     last_name: { direction: :desc, nulls: :last },
     email: { direction: :asc, distinct: true } }
 end
@@ -333,7 +333,7 @@ APIs usually allow clients to specify which columns to sort through a parameter.
 def index
   page = Rotulus::Page.new(User.all, order: index_order, limit: params.dig(:page, :limit))
                       .at!(params[:cursor])
-  render json: { data: page.records }.merge!(page.links)                     
+  render json: { data: page.records }.merge!(page.links)
 end
 
 private
@@ -383,7 +383,7 @@ page = Rotulus::Page.new(User.all, limit: 3)
 
 ###### SQL:
 ```sql
-WHERE 
+WHERE
   users.id > ?
 ORDER BY
   users.id asc LIMIT 3
@@ -417,7 +417,7 @@ page = Rotulus::Page.new(User.all, order: { first_name: { direction: :asc, nulls
 ```sql
 -- if last_name value of the current page's last record  is not null:
 WHERE ((users.last_name >= ? OR users.last_name IS NULL) AND
-  ((users.last_name > ? OR users.last_name IS NULL) 
+  ((users.last_name > ? OR users.last_name IS NULL)
   OR (users.last_name = ? AND users.id > ?)))
 ORDER BY users.last_name asc nulls last, users.id asc LIMIT 3
 
@@ -434,7 +434,7 @@ To navigate between pages, a cursor is used. The cursor token is a Base64 encode
 
 ```json
 {
-  "f": { "users.first_name": "Jane", "users.id": 2 }, 
+  "f": { "users.first_name": "Jane", "users.id": 2 },
   "d": "next",
   "c": 1672502400,
   "cs": "fe6ac1a1d6a1fc1b7f842b388639f63b",
@@ -444,9 +444,9 @@ To navigate between pages, a cursor is used. The cursor token is a Base64 encode
 ```
 1. `f` - contains the record values from the last record of the current page. Only the columns included in the `ORDER BY` are included. Note also that the unique column `users.id` is included as a tie-breaker.
 2. `d` - the pagination direction. `next` or `prev` set of records from the reference values in "f".
-3. `cs` - the cursor state needed for integrity checking, restricting clients/third-parties from generating their own (unsafe)tokens, or from tampering with the data of an existing token. 
+3. `cs` - the cursor state needed for integrity checking, restricting clients/third-parties from generating their own (unsafe)tokens, or from tampering with the data of an existing token.
 4. `os` - the order state needed to detect whether the order definition changed.
-5. `qs` - the base AR relation state needed to detect whether the ar_relation has changed (e.g. filter/query changed due to API params). 
+5. `qs` - the base AR relation state needed to detect whether the ar_relation has changed (e.g. filter/query changed due to API params).
 4. `c` -  cursor token issuance time.
 
 A condition generated from the cursor above would look like this:
@@ -521,13 +521,13 @@ end
 
 2. After checking out the repo, run `bin/setup` to install dependencies.
 3. Run `rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment. Use the environment variables below to target the database<br/><br/>
-  
+
   By default, SQLite and the latest stable Rails version are used in tests and console. Refer to the environment variables below to change this:
 
   | Environment Variable | Values | Example |
   | ----------- | ----------- |----------- |
   | `DB_ADAPTER` | **Default: :sqlite**. `sqlite`,`mysql2`, or `postgresql` | ```DB_ADAPTER=postgresql bundle exec rspec```<br/><br/> ```DB_ADAPTER=postgresql ./bin/console``` |
-  | `RAILS_VERSION` | **Default: 8-0** <br/><br/> `4-2`,`5-0`,`5-1`,`5-2`,`6-0`,`6-1`,`7-0`, `7-1`, `7-2`, `8-0` |```RAILS_VERSION=5-2 ./bin/setup```<br/><br/>```RAILS_VERSION=7-2 bundle exec rspec```<br/><br/> ```RAILS_VERSION=7-2 ./bin/console```|
+  | `RAILS_VERSION` | **Default: 8-1** <br/><br/> `4-2`,`5-0`,`5-1`,`5-2`,`6-0`,`6-1`,`7-0`, `7-1`, `7-2`, `8-0`, `8-1`, `edge` |```RAILS_VERSION=5-2 ./bin/setup```<br/><br/>```RAILS_VERSION=7-2 bundle exec rspec```<br/><br/> ```RAILS_VERSION=7-2 ./bin/console```|
 
 
 <br/><br/>
